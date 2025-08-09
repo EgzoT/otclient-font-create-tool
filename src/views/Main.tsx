@@ -1,4 +1,4 @@
-import { useState, createRef } from 'react';
+import { useState, createRef, useEffect } from 'react';
 
 import InputFile from '../components/InputFile';
 import CircleAnimationButton from '../components/CircleAnimationButton-react/CircleAnimationButton';
@@ -37,6 +37,11 @@ const Main = () => {
     const [strokeFill, setStrokeFill] = useState<boolean>(false);
     const [additionalOptions, setAdditionalOptions] = useState<boolean>(false);
 
+    useEffect(() => {
+        createFontName();
+        verifyMinSignHeight();
+    }, [fontSize, fontWeight, antialiasing]);
+
     const addFont = async (e: React.ChangeEvent<HTMLInputElement>): Promise<void> => {
         let files: FileList | null = e.target.files;
 
@@ -55,8 +60,6 @@ const Main = () => {
 
             setFontName(fontName);
             replaceFont(fontName);
-
-            createFontName();
         }
 
         // Clear input file value to prevent block onChange event when select same elements
@@ -76,16 +79,24 @@ const Main = () => {
     const clearAllAddedFonts = (): void => {
         setFontsList({});
         setFontName('');
-        createFontName();
     }
 
     const getMinSignHeight = (): number => {
         const element: HTMLElement | null = document.getElementById(TEST_SIGN_ID);
         if (element !== null) {
-            return element.getBoundingClientRect().height;
+            return  Math.round(element.getBoundingClientRect().height);
         } else {
             return 0;
         }
+    }
+
+    const verifyMinSignHeight = (): void => {
+    
+            if (getMinSignHeight() <= signHeight) {
+                setSignHeightError(false);
+            } else {
+                setSignHeightError(true);
+            }
     }
 
     const download = (): void => {
@@ -108,8 +119,8 @@ const Main = () => {
             + "\n  name: " + otfontFileName
             + "\n  texture: " + fontImageName
             + "\n  height: " + getMinSignHeight()
-            + "\n  glyph-size: " + signWidth + " " + signHeight
-            + "\n  space-width: " + spaceWidth
+            + "\n  glyph-size: " + Math.round(signWidth) + " " + Math.round(signHeight)
+            + "\n  space-width: " + Math.round(spaceWidth)
             + "\n";
 
         let a: HTMLAnchorElement = document.createElement('a');
@@ -120,32 +131,27 @@ const Main = () => {
     }
 
     const createFontName = (): void => {
-        // Delay action to wait for other setState changes, to get current data
-        setTimeout(() => {
-            let fontNameValue: string = fontName ? fontName : "new_font";
-            let fontFileName: string = fontNameValue + "-" + fontSize + "px_" + charset.label;
+        let fontNameValue: string = fontName ? fontName : "new_font";
+        let fontFileName: string = fontNameValue + "-" + fontSize + "px_" + charset.label;
 
-            if (fontImageNameChanged === true && otfontFileNameChanged === true) {
-                return;
-            } else if (fontImageNameChanged === false && otfontFileNameChanged === false) {
-                setFontImageName(fontFileName);
-                setOtfontFileName(fontFileName);
-            } else if (fontImageNameChanged === true && otfontFileNameChanged === false) {
-                setOtfontFileName(fontFileName);
-            } else if (fontImageNameChanged === false && otfontFileNameChanged === true) {
-                setFontImageName(fontFileName);
-            }
-        }, 100);
+        if (fontImageNameChanged === true && otfontFileNameChanged === true) {
+            return;
+        } else if (fontImageNameChanged === false && otfontFileNameChanged === false) {
+            setFontImageName(fontFileName);
+            setOtfontFileName(fontFileName);
+        } else if (fontImageNameChanged === true && otfontFileNameChanged === false) {
+            setOtfontFileName(fontFileName);
+        } else if (fontImageNameChanged === false && otfontFileNameChanged === true) {
+            setFontImageName(fontFileName);
+        }
     }
 
     const resetFontImageNameChanged = (): void => {
         setFontImageNameChanged(false);
-        createFontName();
     }
 
     const resetOtfontFileNameChanged = (): void => {
         setOtfontFileNameChanged(false);
-        createFontName();
     }
 
     const getStyleElement = (): HTMLStyleElement => {
@@ -181,34 +187,23 @@ const Main = () => {
         if (e !== null) {
             setFontName(e.value);
             replaceFont(e.value);
-            createFontName();
         }
     }
 
     const onChangeFontSize = (e: React.ChangeEvent<HTMLInputElement>): void => {
-        setFontSize(Number(e.target.value));
-        createFontName();
-
-        // This action run before UI change, so data from getMinSignHeight is out of date, need to delay checking action
-        setTimeout(() => {
-            if (getMinSignHeight() <= signHeight) {
-                setSignHeightError(false);
-            } else {
-                setSignHeightError(true);
-            }
-        }, 100);
+        setFontSize(e.target.valueAsNumber);
     }
 
     const onChangeSignWidth = (e: React.ChangeEvent<HTMLInputElement>): void => {
-        setSignWidth(Number(e.target.value));
+        setSignWidth(e.target.valueAsNumber);
     }
 
     const onChangeSignHeight = (e: React.ChangeEvent<HTMLInputElement>): void => {
         if (getMinSignHeight() <= Number(e.target.value)) {
-            setSignHeight(Number(e.target.value));
+            setSignHeight(e.target.valueAsNumber);
             setSignHeightError(false);
         } else {
-            setSignHeight(Number(e.target.value));
+            setSignHeight(e.target.valueAsNumber);
             setSignHeightError(true);
         }
     }
@@ -220,7 +215,6 @@ const Main = () => {
     const onChangeCharset = (e: SingleValue<{ value: number[][], label: string }>): void => {
         if (e !== null) {
             setCharset(e);
-            createFontName();
         }
     }
 
@@ -319,6 +313,7 @@ const Main = () => {
                     style={{ width: 100 }}
                     value={ fontSize }
                     min={ 1 }
+                    step={ 1 }
                     onChange={ onChangeFontSize }
                 />
             </FlexContainer>

@@ -33,6 +33,7 @@ const CellSign = (props: Props) => {
                     minHeight: props.height,
                     color: props.fontColor,
                     fontSmooth: props.antialiasing ? "always" : "never",
+                    textRendering: props.antialiasing ? "optimizeSpeed" : "optimizeLegibility",
                     WebkitFontSmoothing: props.antialiasing ? "antialiased" : "none",
                     MozOsxFontSmoothing: props.antialiasing ? "grayscale" : undefined,
                     WebkitTextStroke: props.textStroke ? props.textStrokeSize + 'px ' + props.textStrokeColor : 'unset',
